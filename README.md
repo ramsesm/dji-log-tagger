@@ -1,16 +1,25 @@
 # dji-log-tagger
 
-Label DJI footage by colour profile (**D-Log2 / D-Log / D-Log M**) and camera inside **DaVinci Resolve**, so you always know which LUT or colour space transform each clip needs.
+**Sort mixed D-Log2 / D-Log footage from the DJI Osmo Pocket 4P in DaVinci Resolve.** The script reads the colour profile DJI hides in each clip and writes it into Resolve metadata and clip colours, so every clip gets the right LUT or colour space transform. DJI drones (Air 3S, Avata 2) are supported too.
 
-## The problem
+## The problem: the Osmo Pocket 4P mixes log profiles
 
-DJI cameras record the colour profile in places Resolve doesn't look:
+The Pocket 4P has two log profiles, and they are **not interchangeable**:
 
-- The **Osmo Pocket 4P** writes it to a private MP4 tag (`com.dji.camera.ColorGammaSxS`). Resolve ignores it: the Metadata panel is empty and D-Log and D-Log2 clips look identical.
-- The files' colour fields claim **BT.709** even when the footage is log, so Resolve sets *Input Color Space* to **Rec.709** for every clip.
-- DJI **drones** (Air 3S, Avata 2, ...) don't record the profile in readable form at all.
+| When you shoot | Profile recorded | Curve / gamut |
+|---|---|---|
+| 1x on the wide camera (20mm), D-Log2 selected | **D-Log2** (up to 17 stops) | new curve, **D-Gamut2** |
+| 3x telephoto (60mm), any digital zoom, or slow motion | **D-Log** | original D-Log curve and gamut |
 
-D-Log2 uses a different curve and gamut (D-Gamut2) from D-Log, so applying the wrong LUT gives the wrong result, and on a mixed timeline you can't tell clips apart by eye.
+D-Log2 works only at 1x on the wide camera. With a recent firmware update, tapping **3x while shooting D-Log2 now switches to D-Log on the telephoto automatically**. That's convenient while shooting, but it means **one shoot now routinely produces a mix of D-Log2 and D-Log clips**, often alternating clip by clip.
+
+In Resolve, they all look the same:
+
+- The profile is stored in a private DJI MP4 tag (`com.dji.camera.ColorGammaSxS`) that **Resolve doesn't read**. Resolve's Metadata panel is empty.
+- Each file's colour fields claim **BT.709** even though it's log, so Resolve sets *Input Color Space / Gamma* to **Rec.709** on every clip.
+- Ungraded, D-Log2 and D-Log clips are hard to tell apart by eye, but a D-Log LUT on a D-Log2 clip (or the reverse) gives the wrong contrast and colour.
+
+`dji-log-tagger` fixes this by reading the tag and putting the profile where Resolve can see it: Keywords, Comments, Description and **clip colour** (orange = D-Log2, blue = D-Log). Then you can build Smart Bins and grade each group with the correct transform.
 
 ## What it does
 
@@ -105,12 +114,16 @@ Progress appears in **Workspace → Console**.
 - Drone profiles are an assumption based on bit depth, not a reading from the file (see above).
 - Drone clips don't expose lens, ISO or white balance in a readable form, so those fields stay blank.
 - Like most drone footage, DJI drone files embed per-frame GPS location. The script doesn't read or write it, but keep it in mind before sharing original files.
-- Tested with Osmo Pocket 4P (firmware v01.03.x), Air 3S and Avata 2 footage on DaVinci Resolve Studio 21.
+- **Tested:** metadata reading on Osmo Pocket 4P (D-Log2 and D-Log), Air 3S and Avata 2 clips; the in-Resolve mode (fields and clip colours) on DaVinci Resolve Studio 21.2.1 on macOS. CSV import uses Resolve's standard *Import Metadata* feature but hasn't been tested with every Resolve version yet. Reports welcome.
 
 ## Adding another camera
 
 - **Camera writes `com.dji.camera.ColorGammaSxS`:** it works automatically. Add the model code to `KNOWN_MODELS` for a friendly name.
 - **Camera doesn't write it** (drones): add the encoder name (as printed in *Camera Type*) to `DRONE_PROFILE_DEFAULTS`.
+
+## Contributing
+
+Have a DJI camera that isn't listed? Open an issue with a **short sample clip** (a few seconds is plenty) and the colour profile you shot it in. That's what's needed to read, rather than assume, the profile for more drones and the Osmo Action / Mini / Mavic lines.
 
 ## License
 

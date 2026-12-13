@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-dji_log_tagger.py - label DJI clips by colour profile in DaVinci Resolve.
+dji_log_tagger.py - sort mixed D-Log2 / D-Log footage (DJI Osmo Pocket 4P) in DaVinci Resolve.
 
 Osmo Pocket 4P: the profile (D-Log / D-Log2) is read from a private MP4 tag
 (com.dji.camera.ColorGammaSxS) that Resolve does not show, along with lens,
